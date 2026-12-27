@@ -1,0 +1,15 @@
+@model TakvimAyi
+@{ var bu = Saat.Bugun().AyBasi(); }
+<div class="takvim-bas" data-ay="@Model.Ay.Iso()">
+    <button type="button" class="dugme ikinci kare" data-ay-git="@Model.Ay.AddMonths(-1).Iso()" aria-label="Önceki ay" disabled="@(Model.Ay <= bu)"><simge ad="sol" /></button>
+    <h3 aria-live="polite">@Model.Ay.ToString("MMMM yyyy", Uzantilar.Tr)</h3>
+    <button type="button" class="dugme ikinci kare" data-ay-git="@Model.Ay.AddMonths(1).Iso()" aria-label="Sonraki ay" disabled="@(Model.Ay >= bu.AddMonths(35))"><simge ad="sag" /></button>
+</div>
+<div class="takvim" data-seans="Aksam">
+    @foreach (var g in new[] { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" }) { <div class="gun-adi">@g</div> }
+    @for (var i = 0; i < Model.BasBosluk; i++) { <div></div> }
+    @foreach (var g in Model.Gunler)
+    {
+        <button type="button" class="gun @(g.Tarih.HaftaSonu() ? "hafta-sonu" : "") @(g.Gecmis ? "gecmis" : "")" data-gun="@g.Tarih.Iso()" data-gunduz="@g.Gunduz.Hal" data-aksam="@g.Aksam.Hal" data-uzun="@g.Tarih.Uzun()" disabled="@g.Gecmis"><i></i><span>@g.Tarih.Day</span></button>
+    }
+</div>

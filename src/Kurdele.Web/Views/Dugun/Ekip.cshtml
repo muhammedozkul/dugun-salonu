@@ -1,0 +1,23 @@
+@model EkipEkrani
+@{ var r = Model.R; ViewData["Baslik"] = $"Ekip, {r.Isimler}"; var odenmemis = r.Gorevliler.Where(g => !g.Odendi).Sum(g => g.Yevmiye); }
+<partial name="_Bas" model="r" />
+<div class="iki">
+    <section class="kart"><h2>Bu düğünün ekibi</h2>
+        @if (r.Gorevliler.Count == 0) { <p class="soluk">Henüz kimse görevlendirilmedi.</p> }
+        <ul class="kalemler">@foreach (var g in r.Gorevliler.OrderBy(g => g.Personel!.Gorev, Uzantilar.TrSira))
+        {
+            <li><span class="bas-harf">@g.Personel!.Ad[..1]</span><div class="govde"><b>@g.Personel.Ad</b><span>@g.Personel.Gorev</span></div><span class="tutar sayi">@g.Yevmiye.Lira()</span>@if (g.Odendi) { <span class="durum iyi">Ödendi</span> } else { <form method="post" action="/dugun/@r.Id/ekip/@g.Id/cikar"><button class="dugme duz kare" aria-label="@g.Personel.Ad ekipten çıkar"><simge ad="kapat" /></button></form> }</li>
+        }</ul>
+        @if (r.Gorevliler.Count > 0)
+        {
+            <div class="satir ara" style="margin-top:20px;border-top:1px dashed var(--cizgi);padding-top:16px"><p>Ödenmemiş yevmiye: <b class="sayi">@odenmemis.Lira()</b></p><div class="satir">
+                @if (odenmemis > 0) { <form method="post" action="/dugun/@r.Id/ekip/yevmiye" data-onay="@odenmemis.Lira() kasaya personel gideri olarak işlenecek." data-onay-dugme="Gidere işle"><input type="hidden" name="geriAl" value="false"><button class="dugme">Yevmiyeleri ödedim</button></form> }
+                @if (r.Gorevliler.Any(g => g.Odendi)) { <form method="post" action="/dugun/@r.Id/ekip/yevmiye" data-onay="Bu düğünün yevmiye giderleri kasadan silinecek." data-onay-dugme="Geri al"><input type="hidden" name="geriAl" value="true"><button class="dugme ikinci">Ödemeyi geri al</button></form> }</div></div>
+        }</section>
+    @if (r.Duzenlenebilir)
+    {
+        <form method="post" action="/dugun/@r.Id/ekip" class="kart yigin"><h2>Görevlendir</h2>
+            @if (Model.Bostakiler.Count == 0) { <p class="soluk">Eklenecek kimse kalmadı. <a href="/panel/personel">Personel listesine git</a></p> }
+            else { <div>@foreach (var p in Model.Bostakiler) { <label class="secenek"><input type="checkbox" name="personel" value="@p.Id"><span style="flex:1;min-width:0">@p.Ad <span class="soluk kucuk">@p.Gorev</span></span><span class="sayi">@p.Yevmiye.Lira()</span></label> }</div><button class="dugme">Seçilenleri ekle</button> }</form>
+    }
+</div>

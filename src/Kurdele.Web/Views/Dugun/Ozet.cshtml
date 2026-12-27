@@ -1,0 +1,83 @@
+@model DugunEkrani
+@{
+    var r = Model.R; ViewData["Baslik"] = r.Isimler; var bugun = Saat.Bugun();
+    var yuzde = r.Toplam > 0 ? Math.Clamp((int)(r.Odenen * 100 / r.Toplam), 0, 100) : 0;
+    var siradaki = Model.Plan.FirstOrDefault(p => !p.Bitti);
+    var odemeler = r.Hareketler.Where(h => h.Tur != HareketTuru.Gider).OrderByDescending(h => h.Tarih).ThenByDescending(h => h.Id).ToList();
+}
+<partial name="_Bas" model="r" />
+@if (TempData["AltinTak"] is true)
+{
+    <dialog class="takma" aria-label="Tarih kesinleşti"><div><span class="serit"></span><span class="altin-para"><b>@r.Tarih.Day</b><span style="font-weight:700">@r.Tarih.ToString("MMMM", Uzantilar.Tr)</span></span>
+        <h2 style="font-size:34px">Altın takıldı!</h2><p>Kapora alındı, @r.Tarih.Orta() artık @r.Isimler çiftinin.</p><button class="dugme altin" type="button" autofocus>Dosyaya dön</button></div></dialog>
+}
+@if (r.Durum == RezervasyonDurumu.Opsiyon) { <div class="mesaj" style="background:var(--altin-tul);color:var(--altin-yazi)"><simge ad="saat" /><span>Tarih @r.OpsiyonSon!.Value.Orta() gününün sonuna kadar tutuluyor. @Model.Plan[0].Kalan.Lira() kapora @(Model.SalonMu ? "gelince buradan işle, tarih kesinleşsin." : "salona ödendiğinde tarih kesinleşir.")</span></div> }
+@if (r.Durum is RezervasyonDurumu.Iptal or RezervasyonDurumu.SuresiDoldu)
+{
+    <div class="kart yigin" style="margin-bottom:24px"><h2>@r.Durum.Yazi()</h2><p>@(r.Durum == RezervasyonDurumu.SuresiDoldu ? "Kapora zamanında tamamlanmadığı için tarih yeniden boşa çıktı." : $"{r.IptalTarihi!.Value.Orta()} günü iptal edildi.")@(r.IptalNedeni != "" ? $" Neden: {r.IptalNedeni}" : "")</p>
+        <p>Kesinti: <b class="sayi">@r.IptalKesintisi.Lira()</b>. @(r.IadeEdilecek > 0 ? "İade edilecek: " : "İade bekleyen tutar yok.")@if (r.IadeEdilecek > 0) { <b class="sayi">@r.IadeEdilecek.Lira()</b> }</p>
+        @if (Model.SalonMu && r.IadeEdilecek > 0) { <form method="post" action="/dugun/@r.Id/iade" class="satir" data-onay="@r.IadeEdilecek.Lira() iade kasaya çıkış olarak işlenecek. Parayı gerçekten gönderdiğinde onayla." data-onay-dugme="İade ettim"><select name="yontem" aria-label="İade yöntemi" style="width:auto">@foreach (var y in Enum.GetValues<OdemeYontemi>()) { <option value="@y">@y.Yazi()</option> }</select><button class="dugme">İadeyi kaydet</button></form> }
+    </div>
+}
+<div class="iki">
+    <div class="yigin genis">
+        <section class="kart"><div class="satir ara" style="margin-bottom:12px"><h2>Ödeme planı</h2><span class="soluk sayi">%@yuzde ödendi</span></div>
+            <div class="ilerleme" role="img" aria-label="Yüzde @yuzde ödendi"><span style="width:@yuzde%"></span></div>
+            <dl class="hesap-ozeti" style="border:0;margin-bottom:12px"><div><dt>Ödenen</dt><dd class="sayi">@r.Odenen.Lira()</dd></div><div><dt>Kalan</dt><dd class="sayi"><b>@r.Kalan.Lira()</b></dd></div></dl>
+            @if (r.Gecerli)
+            {
+                <ol class="plan">@foreach (var p in Model.Plan)
+                {
+                    <li class="@(p.Gecikti ? "gecikti" : "")">@if (p.Bitti) { <span class="altin-para"><simge ad="onay" /></span> } else { <span class="bos-para">@p.Taksit.Sira</span> }
+                        <div><b>@p.Taksit.Ad</b><small>@(p.Bitti ? "Ödendi" : p.Gecikti ? $"Gecikti, vadesi {p.Taksit.Vade.Orta()}" : p.Taksit.Vade.Orta())@(p.Odenen > 0 && !p.Bitti ? $", {p.Kalan.Lira()} kaldı" : "")</small></div><b class="sayi">@p.Taksit.Tutar.Lira()</b></li>
+                }</ol>
+            }
+        </section>
+        <section class="kart"><h2>Alınan ödemeler</h2>
+            @if (odemeler.Count == 0) { <p class="soluk">Henüz ödeme yok.</p> }
+            <ul class="kalemler">@foreach (var h in odemeler)
+            {
+                <li><div class="govde"><b>@(h.Aciklama != "" ? h.Aciklama : h.Kategori)</b><span>@h.Tarih.Orta(), @h.Yontem.Yazi()</span></div><span class="tutar sayi">@(h.Tur == HareketTuru.Iade ? "−" : "")@h.Tutar.Lira()</span>
+                    @if (Model.SalonMu && r.Duzenlenebilir && h.Tur == HareketTuru.Gelir) { <form method="post" action="/dugun/@r.Id/odeme-sil" data-onay="@h.Tutar.Lira() ödeme kaydı silinecek. Kapora eksik kalırsa tarih yeniden kapora bekler." data-onay-dugme="Kaydı sil"><input type="hidden" name="hareketId" value="@h.Id"><button class="dugme duz kare" aria-label="@h.Tutar.Lira() ödemesini sil"><simge ad="sil" /></button></form> }</li>
+            }</ul>
+        </section>
+        <section class="kart" ><h2>Ücret dökümü</h2><dl class="hesap-ozeti" style="border:0;padding:0">@foreach (var k in r.Kalemler.OrderBy(k => k.Id)) { <div><dt>@k.Ad@(k.Adet > 1 ? $" × {k.Adet}" : "")</dt><dd class="sayi">@k.Tutar.Lira()</dd></div> }<div class="toplam"><dt>Toplam</dt><dd class="sayi">@r.Toplam.Lira()</dd></div></dl></section>
+        @if (r.Durum == RezervasyonDurumu.Tamamlandi)
+        {
+            <section class="kart yigin" id="yorum"><h2>Değerlendirme</h2>
+            @if (Model.SalonMu) { if (r.Yorum == null) { <p class="soluk">Çift henüz yazmadı.</p> } else { <p><span class="puan"><simge ad="yildiz" />@r.Yorum.Puan</span> @r.Yorum.Metin</p> } }
+            else
+            {
+                <form method="post" action="/dugun/@r.Id/yorum" class="yigin"><fieldset><legend>Salona kaç altın takarsınız?</legend><div class="puan-sec">@for (var i = 5; i >= 1; i--) { <label><input type="radio" name="puan" value="@i" checked="@(r.Yorum?.Puan == i)" required><span class="gizli-yazi">@i puan</span><simge ad="yildiz" /></label> }</div></fieldset>
+                    <label class="alan"><span>Nasıl geçti?</span><textarea name="metin" maxlength="1000">@r.Yorum?.Metin</textarea></label><button class="dugme">@(r.Yorum == null ? "Değerlendirmeyi yayınla" : "Değerlendirmeyi güncelle")</button></form>
+            }</section>
+        }
+    </div>
+    <aside class="yigin genis">
+        @if (Model.SalonMu)
+        {
+            @if (r.Gecerli && r.Kalan > 0)
+            {
+                <form method="post" action="/dugun/@r.Id/odeme" class="kart yigin"><h2>Ödeme al</h2>
+                    <label class="alan"><span>Tutar</span><input name="tutar" inputmode="decimal" required value="@siradaki?.Kalan.Girdi()"><small>@(siradaki != null ? $"Sıradaki: {siradaki.Taksit.Ad}" : "")</small></label>
+                    <label class="alan"><span>Yöntem</span><select name="yontem">@foreach (var y in Enum.GetValues<OdemeYontemi>()) { <option value="@y" selected="@(y == OdemeYontemi.Havale)">@y.Yazi()</option> }</select></label>
+                    <label class="alan"><span>Tarih</span><input type="date" name="tarih" value="@bugun.Iso()" max="@bugun.Iso()" required></label>
+                    <label class="alan"><span>Açıklama</span><input name="aciklama" maxlength="200" value="@siradaki?.Taksit.Ad"></label><button class="dugme tam"><simge ad="altin" />Ödemeyi işle</button></form>
+            }
+            @if (r.Durum == RezervasyonDurumu.Kesin && r.Tarih <= bugun) { <form method="post" action="/dugun/@r.Id/tamamla" class="kart yigin"><h2>Düğün bitti mi?</h2><p class="soluk">Tamamlandı dediğinde çift salonunu değerlendirebilir.</p><button class="dugme tam"><simge ad="onay" />Tamamlandı olarak işaretle</button></form> }
+            <section class="kart yigin"><h2>Müşteri</h2><div><b>@r.Isimler</b>@if (r.Telefon != "") { <br><a href="tel:@r.Telefon.Replace(" ", "")"><simge ad="telefon" /> @r.Telefon</a> }@if (r.Eposta != "") { <br><a href="mailto:@r.Eposta" style="overflow-wrap:anywhere"><simge ad="mektup" /> @r.Eposta</a> }</div>
+                <form method="post" action="/dugun/@r.Id/not" class="yigin"><label class="alan"><span>Kendime not</span><textarea name="metin" maxlength="1000">@r.SalonNotu</textarea><small>Bunu yalnız salon görür.</small></label><button class="dugme ikinci">Notu kaydet</button></form></section>
+        }
+        else { <section class="kart yigin"><h2>Salon</h2><div><b><a href="/salon/@r.Salon!.Slug" style="color:inherit">@r.Salon.Ad</a></b><br>@r.Salon.Adres<br><a href="tel:@r.Salon.Sahip!.Telefon.Replace(" ", "")"><simge ad="telefon" /> @r.Salon.Sahip.Telefon</a></div><p class="soluk kucuk">Ödemeler doğrudan salona yapılır; salon aldığı parayı buraya işler.</p></section> }
+        @if (r.Duzenlenebilir && r.Tarih >= bugun)
+        {
+            <section class="kart yigin"><h2>Tarih ve iptal</h2>
+                @if (Model.SalonMu) { <details class="acilir"><summary>Tarihi değiştir <simge ad="asagi" /></summary><form method="post" action="/dugun/@r.Id/ertele" class="yigin"><label class="alan"><span>Yeni tarih</span><input type="date" name="tarih" min="@bugun.AddDays(1).Iso()" value="@r.Tarih.Iso()" required></label><label class="alan"><span>Seans</span><select name="seans">@foreach (var x in Enum.GetValues<Seans>()) { <option value="@x" selected="@(r.Seans == x)">@x.Yazi()</option> }</select></label><button class="dugme ikinci">Tarihi değiştir</button><p class="ipucu">Kalan taksitlerin vadesi de aynı gün sayısı kadar kayar. Fiyat değişmez.</p></form></details> }
+                <details class="acilir"><summary>Rezervasyonu iptal et <simge ad="asagi" /></summary>
+                    <form method="post" action="/dugun/@r.Id/iptal" class="yigin" data-onay="@r.Tarih.Orta() boşa çıkacak ve bu dosya kapanacak. Bu geri alınamaz." data-onay-dugme="İptal et">
+                        <p>@(Model.SalonMu ? $"Salon iptal ettiğinde kesinti olmaz; {Math.Max(0, r.Odenen).Lira()} iade edilir." : r.Odenen <= 0 ? "Henüz ödeme olmadığı için kesinti de yok." : Model.CiftKesintisi == 0 ? $"Düğüne {IptalHesabi.TamIadeGunu} günden fazla var: ödediğin {r.Odenen.Lira()} tam iade edilir." : $"Düğüne {IptalHesabi.TamIadeGunu} günden az kaldığı için {Model.CiftKesintisi.Lira()} kesinti yapılır, {(r.Odenen - Model.CiftKesintisi).Lira()} iade edilir.")</p>
+                        <label class="alan"><span>Neden</span><input name="neden" maxlength="500"></label><button class="dugme">Rezervasyonu iptal et</button></form></details>
+            </section>
+        }
+    </aside>
+</div>

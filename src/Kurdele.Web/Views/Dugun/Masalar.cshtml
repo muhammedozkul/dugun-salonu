@@ -1,0 +1,48 @@
+@model Rezervasyon
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Jeton
+@{
+    ViewData["Baslik"] = $"Masa düzeni, {Model.Isimler}";
+    var acik = Model.Duzenlenebilir;
+    var gelecek = Model.Davetliler.Where(d => d.Katilim != Katilim.Gelmiyor).Sum(d => d.KisiSayisi);
+    var oneri = Math.Clamp((int)Math.Ceiling((gelecek > 0 ? gelecek * 1.1 : Model.KisiSayisi) / 10.0), 1, MasaDizici.EnCokMasa);
+    var veri = new
+    {
+        id = Model.Id, acik, jeton = Jeton.GetAndStoreTokens(Context).RequestToken,
+        masalar = Model.Masalar.Select(m => new { id = m.Id, ad = m.Ad, tur = (int)m.Tur, x = m.X, y = m.Y, kapasite = m.Kapasite }),
+        davetliler = Model.Davetliler.Where(d => d.Katilim != Katilim.Gelmiyor).OrderBy(d => d.Ad, Uzantilar.TrSira)
+            .Select(d => new { id = d.Id, ad = d.Ad, kisi = d.KisiSayisi, taraf = d.Taraf.ToString(), masa = d.MasaId })
+    };
+}
+<partial name="_Bas" model="Model" />
+@if (Model.Masalar.Count == 0 && !acik) { <div class="kart bos-durum"><h3>Masa planı yapılmamış</h3></div> }
+else if (Model.Masalar.Count == 0)
+{
+    <div class="kart bos-durum"><span class="altin-para" style="--boy:92px"><simge ad="masa" /></span><h2>Masaları dizelim</h2><p>@(gelecek > 0 ? $"Listende {gelecek} kişi var." : $"Sözleşmede {Model.KisiSayisi} kişi yazıyor.") On kişilik @oneri masa yeter gibi görünüyor.</p>
+        <form method="post" action="/dugun/@Model.Id/masalar/diz" class="satir" style="justify-content:center;align-items:end;text-align:left"><label class="alan" style="width:120px"><span>Masa sayısı</span><input type="number" name="adet" value="@oneri" min="1" max="@MasaDizici.EnCokMasa" required></label><label class="alan" style="width:140px"><span>Masa başı kişi</span><input type="number" name="kapasite" value="10" min="2" max="20" required></label><button class="dugme">Pistin çevresine diz</button></form></div>
+}
+else
+{
+    <div class="satir ara" style="margin-bottom:16px"><p id="plan-ozet" class="soluk" aria-live="polite"></p>
+        @if (acik)
+        {
+            <div class="satir"><form method="post" action="/dugun/@Model.Id/masalar/otomatik"><button class="dugme"><simge ad="sihir" />Yersizleri yerleştir</button></form>
+                <button type="button" class="dugme ikinci" data-masa-ekle="Yuvarlak"><simge ad="arti" />Yuvarlak</button><button type="button" class="dugme ikinci" data-masa-ekle="Uzun"><simge ad="arti" />Uzun</button>
+                <button type="button" class="dugme duz" data-pencere="yeniden-diz">Baştan diz</button></div>
+        }</div>
+    <div class="plan-duzen">
+        <div class="plan-kaydir"><svg class="salon-plani" id="plan" viewBox="0 0 1000 700" role="group" aria-label="Salon planı">
+            <rect class="sp-sahne" x="340" y="0" width="320" height="82" rx="6" /><text class="sp-sahne-yazi" x="500" y="42">Sahne</text>
+            <rect class="sp-pist" x="350" y="190" width="300" height="220" rx="14" /><text class="sp-yazi" x="500" y="300">Pist</text>
+            <text class="sp-yazi" x="500" y="684">Giriş</text><g id="masalar"></g></svg></div>
+        <aside class="yigin">
+            <section class="kart yigin" id="masa-karti" hidden><div class="satir ara"><h2 id="mk-baslik"></h2><button type="button" class="dugme duz kare" id="mk-kapat" aria-label="Masa kartını kapat"><simge ad="kapat" /></button></div><ul class="davetli-havuz" id="mk-oturanlar"></ul>
+                @if (acik) { <form id="mk-form" class="izgara" style="grid-template-columns:1fr 1fr"><label class="alan"><span>Masa adı</span><input name="ad" maxlength="30" required></label><label class="alan"><span>Kişilik</span><input type="number" name="kapasite" min="1" max="40" required></label><div class="satir ara tam"><button class="dugme ikinci">Kaydet</button><button type="button" class="dugme duz" id="mk-sil"><simge ad="sil" />Masayı sil</button></div></form> }</section>
+            <section class="kart yigin"><h2>Yeri olmayanlar</h2>@if (acik) { <p class="ipucu" id="havuz-ipucu">Davetliye, sonra masaya dokun. Bilgisayarda sürükleyebilirsin.</p> }<div class="davetli-havuz" id="havuz"></div>
+                <ul class="takvim-aciklama" style="margin:0"><li><span class="taraf Gelin"></span>Gelin</li><li><span class="taraf Damat"></span>Damat</li><li><span class="taraf Ortak"></span>Ortak</li></ul></section>
+        </aside>
+    </div>
+    <dialog class="pencere-kutu" id="yeniden-diz" aria-labelledby="yd"><h2 id="yd">Masaları baştan diz</h2><p class="soluk">Şimdiki yerleşim ve oturanlar silinir, davetli listesi kalır.</p>
+        <form method="post" action="/dugun/@Model.Id/masalar/diz" class="izgara" style="margin-top:16px"><label class="alan"><span>Masa sayısı</span><input type="number" name="adet" value="@oneri" min="1" max="@MasaDizici.EnCokMasa" required></label><label class="alan"><span>Masa başı kişi</span><input type="number" name="kapasite" value="10" min="2" max="20" required></label><div class="satir tam"><button class="dugme">Baştan diz</button><button type="button" class="dugme ikinci" data-kapat>Vazgeç</button></div></form></dialog>
+    <script type="application/json" id="plan-verisi">@Json.Serialize(veri)</script>
+}
+@section Betik { @if (Model.Masalar.Count > 0) { <script src="/js/masa.js" asp-append-version="true" defer></script> } }

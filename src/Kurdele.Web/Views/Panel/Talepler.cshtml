@@ -1,0 +1,24 @@
+@model List<TalepSatiri>
+@{ ViewData["Baslik"] = "Talepler"; var acik = Model.Where(t => t.Talep.Durum is TalepDurumu.Bekliyor or TalepDurumu.TeklifVerildi).ToList(); var kapali = Model.Except(acik).ToList(); }
+<div class="bas"><div><h1>Talepler</h1><p>Çiftlerin senden istediği teklifler.</p></div></div>
+@if (acik.Count == 0) { <div class="kart bos-durum"><span class="altin-para"><simge ad="mektup" /></span><h3>Bekleyen talep yok</h3><p>Yeni bir istek gelince bildirim alırsın.</p></div> }
+<div class="yigin">
+@foreach (var x in acik)
+{
+    var t = x.Talep;
+    <article class="kart iki" id="talep-@t.Id">
+        <div class="yigin"><div class="satir ara"><h2>@t.Cift!.AdSoyad</h2><durum deger="t.Durum" /></div>
+            <ul class="olanaklar"><li><simge ad="takvim" />@t.Tarih.Uzun()</li><li><simge ad="saat" />@t.Seans.Yazi() seansı</li><li><simge ad="kisi" />@t.KisiSayisi kişi, @t.Tur.Yazi().ToLower(Uzantilar.Tr)</li><li><simge ad="belge" />@x.PaketAdi paketi</li></ul>
+            @if (x.Ekstralar.Count > 0) { <p><b>Eklenenler:</b> @string.Join(", ", x.Ekstralar)</p> }
+            @if (t.Not != "") { <p class="cok-satir" style="background:var(--yuzey-2);border-radius:8px;padding:12px 16px">@t.Not</p> }
+            <p class="satir"><a href="tel:@t.Cift.Telefon.Replace(" ", "")"><simge ad="telefon" /> @t.Cift.Telefon</a><a href="mailto:@t.Cift.Eposta"><simge ad="mektup" /> @t.Cift.Eposta</a></p>
+            @if (!x.Bos) { <p class="mesaj hata" style="margin:0"><simge ad="uyari" /><span>Bu tarih takvimde dolu ya da geçmiş.</span></p> }</div>
+        <div class="yigin"><form method="post" action="/panel/talepler/@t.Id/teklif" class="yigin">
+            <label class="alan"><span>Teklifin</span><input name="tutar" inputmode="decimal" value="@((t.TeklifTutari ?? t.TahminiTutar).Girdi())" required><small>Liste fiyatı: @t.TahminiTutar.Lira()</small></label>
+            <label class="alan"><span>Kaç gün geçerli?</span><input type="number" name="gecerlilik" value="7" min="1" max="60" required></label>
+            <label class="alan"><span>Çifte notun</span><textarea name="not" maxlength="1000" rows="2">@t.TeklifNotu</textarea></label><button class="dugme tam" disabled="@(!x.Bos)">@(t.Durum == TalepDurumu.TeklifVerildi ? "Teklifi güncelle" : "Teklifi gönder")</button></form>
+            <details class="acilir"><summary>Reddet <simge ad="asagi" /></summary><form method="post" action="/panel/talepler/@t.Id/reddet" class="yigin"><label class="alan"><span>Neden</span><input name="neden" maxlength="500" placeholder="O hafta tadilattayız"></label><button class="dugme ikinci">Talebi reddet</button></form></details></div>
+    </article>
+}
+</div>
+@if (kapali.Count > 0) { <section class="kart" style="margin-top:32px"><h2>Kapanan talepler</h2><ul class="kalemler">@foreach (var x in kapali) { <li><div class="govde"><b>@if (x.Talep.RezervasyonId is { } rid) { <a href="/dugun/@rid">@x.Talep.Cift!.AdSoyad</a> } else { @x.Talep.Cift!.AdSoyad }</b><span>@x.Talep.Tarih.Orta(), @x.Talep.KisiSayisi kişi</span></div><durum deger="x.Talep.Durum" /></li> }</ul></section> }

@@ -1,0 +1,13 @@
+@model SalonKarti
+@{ var s = Model.Salon; var sorgu = ViewData["Sorgu"] as string ?? ""; }
+<article class="salon-kart">
+    <figure><img src="@s.Kapak()" alt="@(s.Fotolar.Count > 0 ? s.Ad : "")" loading="lazy" width="1200" height="750"><figcaption class="durum al">@s.Tur.Yazi()</figcaption></figure>
+    <div>
+        <h3><a href="/salon/@s.Slug@(sorgu)">@s.Ad</a></h3>
+        <ul><li><simge ad="konum" /> @s.Ilce, @s.Il</li><li><simge ad="kisi" /> @s.EnAzKisi–@s.Kapasite kişi</li></ul>
+    </div>
+    <footer>
+        @if (Model.EnDusukKisiBasi is { } f) { <span class="sayi"><b>@f.Lira()</b> <span class="soluk kucuk">kişi başı, en az</span></span> } else { <span class="soluk">Fiyat sorun</span> }
+        @if (Model.Puan is { } p) { <span class="puan" aria-label="5 üzerinden @p.ToString("0.0", Uzantilar.Tr) puan, @Model.YorumSayisi değerlendirme"><simge ad="yildiz" />@p.ToString("0.0", Uzantilar.Tr)</span> } else { <span class="soluk kucuk">Yeni</span> }
+    </footer>
+</article>

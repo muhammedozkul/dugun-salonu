@@ -1,0 +1,43 @@
+@model CiftEkrani
+@{ ViewData["Baslik"] = "Düğünüm"; var bugun = Saat.Bugun(); }
+<div class="bas"><div><h1>Düğünüm</h1><p>Rezervasyonların ve salonlardan istediğin teklifler.</p></div><a class="dugme" href="/salonlar"><simge ad="ara" />Salonlara bak</a></div>
+<div class="yigin genis">
+    @if (Model.Rezervasyonlar.Count > 0)
+    {
+        <section class="yigin">@foreach (var r in Model.Rezervasyonlar)
+        {
+            var gun = r.Tarih.DayNumber - bugun.DayNumber;
+            <article class="dugun-bas"><span class="altin-para"><b>@r.Tarih.Day</b><span>@r.Tarih.ToString("MMM yyyy", Uzantilar.Tr)</span></span>
+                <div><h2>@r.Isimler</h2><p>@r.Salon!.Ad, @r.Seans.Yazi().ToLower(Uzantilar.Tr) seansı.@(r.Gecerli && gun > 0 ? $" {gun} gün kaldı." : "")</p><p style="margin-top:10px"><durum deger="r.Durum" /></p></div>
+                <a class="dugme altin" href="/dugun/@r.Id">Düğün dosyasını aç</a></article>
+        }</section>
+    }
+    <section class="yigin"><h2>Teklif isteklerim</h2>
+        @if (Model.Talepler.Count == 0) { <div class="kart bos-durum"><span class="altin-para"><simge ad="mektup" /></span><h3>Henüz teklif istemedin</h3><p>Beğendiğin salonun takviminden boş bir gün seç, fiyatı hemen gör.</p><a class="dugme" href="/salonlar">Salonlara bak</a></div> }
+        @foreach (var t in Model.Talepler)
+        {
+            var gecti = t.TeklifGecerlilik < bugun;
+            <article class="kart yigin" id="talep-@t.Id">
+                <div class="satir ara"><div><h3><a href="/salon/@t.Salon!.Slug" style="color:inherit">@t.Salon.Ad</a></h3><p class="soluk">@t.Tarih.Uzun(), @t.Seans.Yazi().ToLower(Uzantilar.Tr). @t.KisiSayisi kişi, @Model.PaketAdlari.GetValueOrDefault(t.PaketId, "") paketi</p></div><durum deger="t.Durum" /></div>
+                @if (t.Durum == TalepDurumu.TeklifVerildi)
+                {
+                    <div class="satir ara" style="background:var(--altin-tul);border-radius:8px;padding:16px"><div><span class="kucuk">Salonun teklifi</span><br><b class="sayi" style="font-size:28px">@t.TeklifTutari!.Value.Lira()</b>
+                        @if (t.TeklifTutari < t.TahminiTutar) { <span class="kucuk"> <s class="soluk">@t.TahminiTutar.Lira()</s></span> }
+                        <p class="kucuk">@(gecti ? "Süresi doldu, salondan yenilemesini iste." : $"{t.TeklifGecerlilik!.Value.Orta()} gününe kadar geçerli")</p></div>
+                        @if (!gecti) { <button class="dugme" type="button" data-pencere="kabul-@t.Id">Teklifi kabul et</button> }</div>
+                    @if (t.TeklifNotu != "") { <p class="cok-satir"><b>Salonun notu:</b> @t.TeklifNotu</p> }
+                    <dialog class="pencere-kutu" id="kabul-@t.Id" aria-labelledby="kb-@t.Id"><h2 id="kb-@t.Id">Tarihi tutalım mı?</h2><p class="soluk">@t.Tarih.Uzun() sizin için @t.Salon.OpsiyonGun gün tutulur. Bu sürede kapora ödenmezse tarih yeniden boşa çıkar.</p>
+                        <form method="post" action="/taleplerim/@t.Id/kabul" class="yigin" style="margin-top:16px">
+                            <label class="alan"><span>Senin adın soyadın</span><input name="birinci" value="@Oturum.Ad" maxlength="80" required></label>
+                            <label class="alan"><span>Eşinin adı soyadı</span><input name="ikinci" maxlength="80" required><small>İkisi de sözleşmede yazar.</small></label>
+                            <div class="satir"><button class="dugme">Kabul et ve tarihi tut</button><button type="button" class="dugme ikinci" data-kapat>Vazgeç</button></div></form></dialog>
+                }
+                else if (t.Durum == TalepDurumu.Bekliyor) { <p>Tahmini tutar <b class="sayi">@t.TahminiTutar.Lira()</b>. Salon cevap verince bildirim gelecek.</p> }
+                else if (t.Durum == TalepDurumu.Reddedildi && t.TeklifNotu != "") { <p class="cok-satir"><b>Salonun cevabı:</b> @t.TeklifNotu</p> }
+                else if (t.Durum == TalepDurumu.TarihDoldu) { <p>Bu gün başka bir çifte verildi. <a href="/salon/@t.Salon.Slug#takvim">Başka bir gün seç</a></p> }
+                else if (t.RezervasyonId is { } rid) { <p><a href="/dugun/@rid">Düğün dosyasını aç</a></p> }
+                @if (t.Durum is TalepDurumu.Bekliyor or TalepDurumu.TeklifVerildi) { <form method="post" action="/taleplerim/@t.Id/vazgec" data-onay="@t.Salon.Ad salonundan istediğin teklif kapatılacak." data-onay-dugme="Vazgeçtim"><button class="dugme duz">Bu istekten vazgeç</button></form> }
+            </article>
+        }
+    </section>
+</div>

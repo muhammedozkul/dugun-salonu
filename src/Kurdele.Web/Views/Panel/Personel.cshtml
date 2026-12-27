@@ -1,0 +1,12 @@
+@model List<Personel>
+@{ ViewData["Baslik"] = "Personel"; var bugun = (DateOnly)ViewBag.Bugun; }
+<div class="bas"><div><h1>Personel</h1><p>Kişiyi burada kaydet, düğünün Ekip sayfasından görevlendir.</p></div></div>
+<datalist id="gorevler">@foreach (var g in Sabitler.Gorevler) { <option value="@g"></option> }</datalist>
+<div class="iki"><section class="kart">@if (Model.Count == 0) { <div class="bos-durum"><span class="altin-para"><simge ad="ekip" /></span><h3>Henüz kimse yok</h3><p>Garson, DJ, vale… düzenli çalıştığın kişileri ekle.</p></div> }
+    <ul class="kalemler">@foreach (var p in Model)
+    {
+        var gelecek = p.Gorevler.Where(g => g.Rezervasyon!.Tarih >= bugun && g.Rezervasyon.Gecerli).OrderBy(g => g.Rezervasyon!.Tarih).ToList();
+        <li><span class="bas-harf">@p.Ad[..1]</span><div class="govde"><b>@p.Ad</b><span>@p.Gorev@(p.Telefon != "" ? $", {p.Telefon}" : "")</span><span>@(!p.Aktif ? "Ayrıldı" : gelecek.Count == 0 ? "Yaklaşan görevi yok" : $"{gelecek.Count} görev, ilki {gelecek[0].Rezervasyon!.Tarih.Orta()}")</span></div><span class="tutar sayi">@p.Yevmiye.Lira()</span><button type="button" class="dugme duz kare" data-pencere="p-@p.Id" aria-label="@p.Ad düzenle"><simge ad="kalem" /></button>
+            <dialog class="pencere-kutu" id="p-@p.Id" aria-label="@p.Ad düzenle"><h2 style="margin-bottom:16px">@p.Ad</h2><partial name="_PersonelFormu" model="p" /></dialog></li>
+    }</ul></section>
+    <section class="kart"><h2>Yeni kişi</h2><partial name="_PersonelFormu" model='new Personel { Ad = "", Gorev = "" }' /></section></div>

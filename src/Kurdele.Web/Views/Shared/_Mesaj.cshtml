@@ -1,0 +1,8 @@
+@if (TempData["Mesaj"] is string m)
+{
+    <div class="mesaj" role="status"><simge ad="onay" /><span>@m</span></div>
+}
+@if (TempData["Hata"] is string h)
+{
+    <div class="mesaj hata" role="alert"><simge ad="uyari" /><span>@h</span></div>
+}

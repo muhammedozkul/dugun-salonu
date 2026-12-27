@@ -1,0 +1,12 @@
+@model YonetimEkrani
+@{ ViewData["Baslik"] = "Yönetim"; }
+<div class="bas"><div><h1>Salonlar</h1><p>Yeni başvuruları incele, yayındakileri izle.</p></div></div>
+<dl class="rakamlar" style="margin-bottom:24px"><div><dt>Kesinleşen düğün</dt><dd>@Model.KesinDugun</dd></div><div><dt>Düğün hacmi</dt><dd>@Model.Hacim.Lira()</dd></div><div><dt>Açık talep</dt><dd>@Model.AcikTalep</dd></div><div><dt>Üye çift</dt><dd>@Model.CiftSayisi</dd></div></dl>
+<ul class="kart kalemler">@foreach (var x in Model.Salonlar)
+{
+    var s = x.Salon;
+    <li><div class="govde"><b><a href="/salon/@s.Slug">@s.Ad</a></b><span>@s.Tur.Yazi(), @s.Ilce / @s.Il. @s.Sahip!.AdSoyad, @s.Sahip.Telefon</span><span>@x.Dugun düğün, @x.Hacim.Lira(). @s.Paketler.Count(p => p.Aktif) paket@(s.Yorumlar.Count > 0 ? $", puan {s.Yorumlar.Average(y => y.Puan).ToString("0.0", Uzantilar.Tr)}" : "")</span>@if (s.YoneticiNotu != "") { <span>Not: @s.YoneticiNotu</span> }</div><durum deger="s.Durum" />
+        @if (s.Durum != SalonDurumu.Yayinda) { <form method="post" action="/yonetim/salon/@s.Id/yayinla"><button class="dugme">Yayınla</button></form> }
+        @if (s.Durum == SalonDurumu.OnayBekliyor) { <button type="button" class="dugme ikinci" data-pencere="dz-@s.Id">Düzeltme iste</button> } else if (s.Durum == SalonDurumu.Yayinda) { <button type="button" class="dugme duz" data-pencere="dz-@s.Id">Askıya al</button> }
+        @if (s.Durum is SalonDurumu.OnayBekliyor or SalonDurumu.Yayinda) { var aski = s.Durum == SalonDurumu.Yayinda; <dialog class="pencere-kutu" id="dz-@s.Id" aria-label="@s.Ad"><h2>@(aski ? "Askıya al" : "Düzeltme iste")</h2><p class="soluk">@s.Ad. Notu salon sahibi görür.</p><form method="post" action="/yonetim/salon/@s.Id/@(aski ? "askiya-al" : "duzeltme")" class="yigin" style="margin-top:16px"><label class="alan"><span>Not</span><textarea name="not" maxlength="500" required></textarea></label><div class="satir"><button class="dugme">@(aski ? "Askıya al" : "Notu gönder")</button><button type="button" class="dugme ikinci" data-kapat>Vazgeç</button></div></form></dialog> }</li>
+}</ul>

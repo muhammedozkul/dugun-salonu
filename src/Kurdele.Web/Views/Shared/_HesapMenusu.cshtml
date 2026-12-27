@@ -1,0 +1,17 @@
+@{ var okunmamis = await Oturum.Okunmamis(); }
+<a class="zil" href="/bildirimler" aria-label="Bildirimler@(okunmamis > 0 ? $", {okunmamis} yeni" : "")"><simge ad="zil" />@if (okunmamis > 0) { <b>@(okunmamis > 99 ? "99+" : okunmamis)</b> }</a>
+<details class="hesap-menu">
+    <summary aria-label="Hesap menüsü"><span class="bas-harf">@Oturum.Ad[..1].ToUpper(Uzantilar.Tr)</span><span class="ad">@Oturum.Ad.Split(' ')[0]</span></summary>
+    <div>
+        @if (Oturum.CiftMi)
+        {
+            <a class="yalniz-dar" href="/salonlar"><simge ad="ara" />Salonlar</a>
+            <a href="/taleplerim"><simge ad="takvim" />Düğünüm</a>
+        }
+        @if (Oturum.SalonMu) { <a href="/panel"><simge ad="salon" />Salon paneli</a> }
+        @if (Oturum.YoneticiMi) { <a href="/yonetim"><simge ad="yonetim" />Yönetim</a> }
+        <a href="/hesabim"><simge ad="kisi" />Hesap bilgilerim</a>
+        <button type="button" data-tema-degistir><simge ad="tema" />Açık / koyu tema</button>
+        <form method="post" action="/cikis"><button><simge ad="cikis" />Çıkış yap</button></form>
+    </div>
+</details>

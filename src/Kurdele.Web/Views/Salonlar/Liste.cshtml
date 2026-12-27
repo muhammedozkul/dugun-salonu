@@ -1,0 +1,38 @@
+@model AramaEkrani
+@{
+    var f = Model.Form;
+    ViewData["Baslik"] = f.Il != "" ? $"{f.Il} düğün salonları" : "Düğün salonları";
+    // Seçilen tarih ve kişi sayısı salonun sayfasına da taşınır.
+    var q = new List<string>();
+    if (f.Tarih is { } t) q.Add($"tarih={t.Iso()}");
+    if (f.Seans is { } se) q.Add($"seans={se}");
+    if (f.Kisi is { } ki) q.Add($"kisi={ki}");
+    ViewData["Sorgu"] = q.Count > 0 ? "?" + string.Join('&', q) : "";
+    var adet = (f.Il != "" ? 1 : 0) + (f.Tur != null ? 1 : 0) + (f.Tarih != null ? 1 : 0) + (f.Seans != null ? 1 : 0) + (f.Kisi != null ? 1 : 0) + (f.EnCok != null ? 1 : 0) + f.Olanak.Length;
+}
+<div class="bas"><div><h1>@(f.Il != "" ? f.Il + " salonları" : "Salonlar")</h1>
+    <p>@Model.Sonuclar.Count salon@(f.Tarih is { } gun ? $", {gun.Uzun()} günü boş" : "")@(f.Kisi != null ? $", {f.Kisi} kişiye uygun" : "")</p></div></div>
+<div class="liste-duzen">
+    <details class="kart suzgec-kutu" data-genis-acik>
+        <summary>Süzgeçler@(adet > 0 ? $" ({adet})" : "") <simge ad="asagi" /></summary>
+        <form class="suzgec" action="/salonlar">
+            <label class="alan"><span>Şehir</span><select name="il"><option value="">Hepsi</option>@foreach (var il in Model.Iller) { <option selected="@(il == f.Il)">@il</option> }</select></label>
+            <label class="alan"><span>Tarih</span><input type="date" name="tarih" value="@f.Tarih?.Iso()" min="@Saat.Bugun().AddDays(1).Iso()"></label>
+            <fieldset><legend>Seans</legend><div class="haplar">
+                <label class="hap"><input type="radio" name="seans" value="" checked="@(f.Seans == null)">Fark etmez</label>
+                @foreach (var x in Enum.GetValues<Seans>()) { <label class="hap"><input type="radio" name="seans" value="@x" checked="@(f.Seans == x)">@x.Yazi()</label> }
+            </div></fieldset>
+            <label class="alan"><span>Kişi sayısı</span><input type="number" name="kisi" value="@f.Kisi" min="1" max="5000" inputmode="numeric"></label>
+            <label class="alan"><span>Mekân türü</span><select name="tur"><option value="">Hepsi</option>@foreach (var x in Enum.GetValues<SalonTuru>()) { <option value="@x" selected="@(f.Tur == x)">@x.Yazi()</option> }</select></label>
+            <label class="alan"><span>Kişi başı en çok</span><input name="enCok" value="@f.EnCok?.Girdi()" inputmode="decimal" placeholder="1.500"></label>
+            <fieldset><legend>Olanaklar</legend>@foreach (var o in Enum.GetValues<Olanak>().Where(o => o != 0)) { <label class="secenek"><input type="checkbox" name="olanak" value="@o" checked="@f.Olanak.Contains(o)">@o.Yazi()</label> }</fieldset>
+            <label class="alan"><span>Sırala</span><select name="sirala"><option value="">En beğenilen</option><option value="fiyat" selected="@(f.Sirala == "fiyat")">En uygun fiyat</option><option value="kapasite" selected="@(f.Sirala == "kapasite")">En geniş</option></select></label>
+            <div class="satir"><button class="dugme">Uygula</button>@if (adet > 0) { <a class="dugme duz" href="/salonlar">Temizle</a> }</div>
+        </form>
+    </details>
+    @if (Model.Sonuclar.Count == 0)
+    {
+        <div class="kart bos-durum"><span class="altin-para"><simge ad="ara" /></span><h3>Bu ölçülere uyan boş salon yok</h3><p>Tarihi bir hafta kaydırmak ya da kişi sayısını değiştirmek çoğu zaman yeter.</p><a class="dugme" href="/salonlar">Süzgeçleri temizle</a></div>
+    }
+    else { <div class="salonlar">@foreach (var k in Model.Sonuclar) { <partial name="_SalonKarti" model="k" /> }</div> }
+</div>

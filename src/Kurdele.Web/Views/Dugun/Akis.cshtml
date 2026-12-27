@@ -1,0 +1,14 @@
+@model Rezervasyon
+@{ ViewData["Baslik"] = $"Akış, {Model.Isimler}"; var salonMu = ViewBag.SalonMu == true; var acik = Model.Duzenlenebilir; }
+<partial name="_Bas" model="Model" />
+<div class="iki">
+    <section class="kart"><div class="satir ara" style="margin-bottom:8px"><h2>Gecenin akışı</h2><span class="soluk">@Model.Akis.Count(a => a.Tamam) / @Model.Akis.Count tamam</span></div>
+        @if (Model.Akis.Count == 0) { <p class="soluk">Henüz adım yok. İlkini ekleyerek başla.</p> }
+        <ol class="akis">@foreach (var a in Model.Akis)
+        {
+            <li class="@(a.Tamam ? "bitti" : "")"><time datetime="@a.Saat.ToString("HH:mm")">@a.Saat.ToString("HH:mm")</time><div><b>@a.Baslik</b>@if (a.Sorumlu != "") { <br><span class="soluk kucuk">@a.Sorumlu</span> }</div>
+                <div class="satir" style="flex-wrap:nowrap;gap:4px">@if (acik && salonMu) { <form method="post" action="/dugun/@Model.Id/akis/@a.Id/tamam"><button class="dugme kare @(a.Tamam ? "altin" : "ikinci")" aria-label="@a.Baslik: @(a.Tamam ? "yapıldı işaretini kaldır" : "yapıldı")"><simge ad="onay" /></button></form> }
+                    @if (acik) { <form method="post" action="/dugun/@Model.Id/akis/@a.Id/sil"><button class="dugme duz kare" aria-label="@a.Baslik adımını sil"><simge ad="sil" /></button></form> }</div></li>
+        }</ol></section>
+    @if (acik) { <form method="post" action="/dugun/@Model.Id/akis" class="kart yigin"><h2>Adım ekle</h2><label class="alan"><span>Saat</span><input type="time" name="saat" required value="@(Model.Seans == Seans.Aksam ? "21:00" : "13:00")"></label><label class="alan"><span>Ne olacak?</span><input name="baslik" maxlength="100" required placeholder="Havai fişek"></label><label class="alan"><span>Kim ilgilenecek?</span><input name="sorumlu" maxlength="60" list="gorevler"><datalist id="gorevler">@foreach (var g in Sabitler.Gorevler) { <option value="@g"></option> }</datalist></label><button class="dugme">Akışa ekle</button><p class="ipucu">Gece yarısından sonraki saatler listenin sonuna yerleşir.</p></form> }
+</div>

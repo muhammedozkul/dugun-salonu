@@ -1,0 +1,38 @@
+@model Rezervasyon
+@{
+    ViewData["Baslik"] = $"Davetliler, {Model.Isimler}";
+    var acik = Model.Duzenlenebilir;
+    int Say(Func<Davetli, bool> f) => Model.Davetliler.Where(f).Sum(d => d.KisiSayisi);
+    var gelen = Say(d => d.Katilim == Katilim.Geliyor); var bekleyen = Say(d => d.Katilim == Katilim.Bekliyor);
+}
+<partial name="_Bas" model="Model" />
+<dl class="rakamlar" style="margin-bottom:24px"><div><dt>Geliyor</dt><dd>@gelen kişi</dd></div><div><dt>Cevap bekleniyor</dt><dd>@bekleyen kişi</dd></div><div><dt>Gelmiyor</dt><dd>@Say(d => d.Katilim == Katilim.Gelmiyor) kişi</dd></div><div><dt>Sözleşmedeki sayı</dt><dd>@Model.KisiSayisi kişi</dd></div></dl>
+@if (gelen + bekleyen > Model.KisiSayisi) { <div class="mesaj hata"><simge ad="uyari" /><span>Liste, sözleşmedeki kişi sayısını @(gelen + bekleyen - Model.KisiSayisi) kişi aşıyor. Salonla konuşup sayıyı güncelleyin.</span></div> }
+<div class="iki">
+    <section class="kart"><div class="satir ara" style="margin-bottom:16px"><h2>Liste</h2><label style="flex:0 1 240px"><span class="gizli-yazi">Davetli ara</span><input type="search" id="davetli-ara" placeholder="Davetli ara"></label></div>
+        @if (Model.Davetliler.Count == 0) { <div class="bos-durum"><span class="altin-para"><simge ad="kisi" /></span><h3>Liste boş</h3><p>Yandaki kutuya isimleri alt alta yaz ya da telefonundaki listeyi yapıştır.</p></div> }
+        <ul class="kalemler" id="davetli-listesi">@foreach (var d in Model.Davetliler)
+        {
+            <li data-ad="@d.Ad.ToLower(Uzantilar.Tr)"><span class="taraf @d.Taraf" title="@d.Taraf.Yazi()"></span><div class="govde"><b>@d.Ad</b><span>@d.KisiSayisi kişi, @d.Taraf.Yazi().ToLower(Uzantilar.Tr)@(d.Masa != null ? $", masa {d.Masa.Ad}" : "")@(d.Not != "" ? $". {d.Not}" : "")</span></div><durum deger="d.Katilim" />
+                @if (acik)
+                {
+                    <button type="button" class="dugme duz kare" data-pencere="d-@d.Id" aria-label="@d.Ad düzenle"><simge ad="kalem" /></button>
+                    <dialog class="pencere-kutu" id="d-@d.Id" aria-labelledby="db-@d.Id"><h2 id="db-@d.Id">@d.Ad</h2>
+                        <form method="post" action="/dugun/@Model.Id/davetliler/@d.Id" class="izgara" id="df-@d.Id"><label class="alan tam"><span>Ad</span><input name="ad" value="@d.Ad" maxlength="80" required></label>
+                            <label class="alan"><span>Kişi sayısı</span><input type="number" name="kisiSayisi" value="@d.KisiSayisi" min="1" max="50" required></label>
+                            <label class="alan"><span>Taraf</span><select name="taraf">@foreach (var x in Enum.GetValues<Taraf>()) { <option value="@x" selected="@(d.Taraf == x)">@x.Yazi()</option> }</select></label>
+                            <label class="alan tam"><span>Katılım</span><select name="katilim">@foreach (var x in Enum.GetValues<Katilim>()) { <option value="@x" selected="@(d.Katilim == x)">@x.Yazi()</option> }</select></label>
+                            <label class="alan tam"><span>Not</span><input name="not" value="@d.Not" maxlength="200" placeholder="Çocuk sandalyesi, vejetaryen…"></label></form>
+                        <div class="satir ara" style="margin-top:20px"><div class="satir"><button class="dugme" form="df-@d.Id">Kaydet</button><button type="button" class="dugme ikinci" data-kapat>Vazgeç</button></div>
+                            <form method="post" action="/dugun/@Model.Id/davetliler/@d.Id/sil"><button class="dugme duz"><simge ad="sil" />Listeden sil</button></form></div></dialog>
+                }</li>
+        }</ul></section>
+    @if (acik)
+    {
+        <form method="post" action="/dugun/@Model.Id/davetliler" class="kart yigin"><h2>Davetli ekle</h2>
+            <label class="alan"><span>İsimler</span><textarea name="liste" rows="7" required maxlength="20000" placeholder="Yılmaz ailesi, 4&#10;Hatice Teyze, 2&#10;Kuzen Tolga"></textarea><small>Her satıra bir davetli. Virgülden sonra kaç kişi geleceklerini yazabilirsin.</small></label>
+            <fieldset><legend>Kimin tarafı?</legend><div class="haplar">@foreach (var x in Enum.GetValues<Taraf>()) { <label class="hap"><input type="radio" name="taraf" value="@x" checked="@(x == Taraf.Gelin)">@x.Yazi()</label> }</div></fieldset>
+            <button class="dugme">Listeye ekle</button></form>
+    }
+</div>
+@section Betik { <script src="/js/davetli.js" asp-append-version="true" defer></script> }

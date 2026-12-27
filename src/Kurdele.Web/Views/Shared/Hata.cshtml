@@ -1,0 +1,14 @@
+@model int
+@{
+    Layout = "_Site";
+    var (baslik, metin) = Model switch
+    {
+        403 => ("Buraya girme iznin yok", "Bu sayfa başka bir hesap türü için. Doğru hesapla giriş yaptığından emin ol."),
+        404 => ("Bu sayfayı bulamadık", "Adres değişmiş ya da kayıt sana ait olmayabilir."),
+        429 => ("Biraz yavaşlayalım", "Kısa sürede çok deneme yapıldı. Bir dakika sonra yeniden dene."),
+        400 => ("Form süresi dolmuş", "Sayfayı yenileyip tekrar gönder."),
+        _ => ("Bir şeyler ters gitti", "Sorun bizde. Birazdan yeniden dene.")
+    };
+    ViewData["Baslik"] = baslik;
+}
+<div class="bos-durum"><span class="altin-para" style="--boy:110px"><b style="font:400 34px/1 var(--baslik)">@Model</b></span><h1>@baslik</h1><p>@metin</p><div class="satir"><a class="dugme" href="/">Ana sayfaya dön</a><a class="dugme ikinci" href="/salonlar">Salonlara bak</a></div></div>

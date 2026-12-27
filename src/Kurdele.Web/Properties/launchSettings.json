@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "Kurdele": {
+      "commandName": "Project",
+      "applicationUrl": "http://127.0.0.1:8784",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

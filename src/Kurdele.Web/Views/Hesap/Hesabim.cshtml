@@ -1,0 +1,13 @@
+@model Kullanici
+@{ ViewData["Baslik"] = "Hesap bilgilerim"; }
+<div class="bas"><div><h1>Hesap bilgilerim</h1><p>@Model.Eposta</p></div></div>
+<div class="izgara" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start">
+    <form method="post" class="kart yigin"><h2>Kişisel bilgiler</h2>
+        <label class="alan"><span>Ad soyad</span><input name="adSoyad" value="@Model.AdSoyad" maxlength="80" autocomplete="name" required></label>
+        <label class="alan"><span>Telefon</span><input name="telefon" type="tel" value="@Model.Telefon" maxlength="20" autocomplete="tel" required></label>
+        <button class="dugme">Değişiklikleri kaydet</button></form>
+    <form method="post" action="/hesabim/sifre" class="kart yigin"><h2>Şifre değiştir</h2>
+        <label class="alan"><span>Şimdiki şifre</span><input name="eski" type="password" autocomplete="current-password" required></label>
+        <label class="alan"><span>Yeni şifre</span><input name="yeni" type="password" autocomplete="new-password" minlength="8" maxlength="100" required><small>En az 8 karakter</small></label>
+        <button class="dugme">Şifreyi değiştir</button></form>
+</div>

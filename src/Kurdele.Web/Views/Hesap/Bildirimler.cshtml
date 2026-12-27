@@ -1,0 +1,8 @@
+@model List<Bildirim>
+@{ ViewData["Baslik"] = "Bildirimler"; }
+<div class="bas"><h1>Bildirimler</h1></div>
+@if (Model.Count == 0) { <div class="kart bos-durum"><span class="altin-para"><simge ad="zil" /></span><h3>Henüz bir haber yok</h3><p>Teklif, ödeme ve tarih değişiklikleri burada görünür.</p></div> }
+else
+{
+    <ul class="kart kalemler">@foreach (var b in Model) { <li><div class="govde"><b><a href="@b.Bag">@b.Metin</a></b><span>@b.Zaman.ToString("d MMMM, HH:mm", Uzantilar.Tr)</span></div>@if (!b.Okundu) { <span class="durum al">Yeni</span> }</li> }</ul>
+}

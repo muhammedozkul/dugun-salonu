@@ -1,0 +1,6 @@
+@{
+    // Salon ve yönetim, yan menülü panelde çalışır; çiftler ve ziyaretçiler sitede.
+    var panelde = ViewContext.RouteData.Values["controller"] is "Panel" or "Yonetim"
+        || ViewContext.RouteData.Values["controller"] is "Dugun" && Context.User.IsInRole("Salon");
+    Layout = panelde ? "_Panel" : "_Site";
+}

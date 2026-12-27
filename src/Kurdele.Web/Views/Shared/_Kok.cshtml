@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>@(ViewData["Baslik"] is string b ? $"{b} | Kurdele" : "Kurdele | Düğün salonunu bul, düğününü yönet")</title>
+    <meta name="description" content="@(ViewData["Aciklama"] ?? "Düğün salonlarını boş tarihiyle karşılaştır, teklif al; ödemeyi, davetlileri ve masa düzenini tek yerden yönet.")">
+    <meta name="theme-color" content="#3a1136">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/yazi/yeseva-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/css/site.css" asp-append-version="true">
+    <script src="/js/tema.js" asp-append-version="true"></script>
+</head>
+<body>
+    <a class="atla" href="#icerik">İçeriğe geç</a>
+    @RenderBody()
+    <dialog class="pencere-kutu" id="onay-kutusu" aria-labelledby="onay-baslik">
+        <h2 id="onay-baslik">Emin misin?</h2>
+        <p id="onay-metin" class="soluk"></p>
+        <div class="satir" style="margin-top:20px">
+            <button class="dugme" id="onay-evet" type="button">Evet</button>
+            <button class="dugme ikinci" id="onay-hayir" type="button">Vazgeç</button>
+        </div>
+    </dialog>
+    <div class="canli-hata" id="canli-hata" role="alert" hidden></div>
+    <script src="/js/site.js" asp-append-version="true" defer></script>
+    @RenderSection("Betik", required: false)
+</body>
+</html>

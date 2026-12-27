@@ -1,0 +1,36 @@
+@inject IConfiguration Ayar
+@{
+    Layout = "_Kok";
+    var yol = Context.Request.Path.Value ?? "";
+    var salon = await Oturum.Salon();
+    // (adres, ad, simge, telefonda alt menüde mi)
+    (string Yol, string Ad, string Simge, bool Alt)[] menu = Oturum.YoneticiMi
+        ? [("/yonetim", "Salonlar", "salon", true), ("/yonetim/uyeler", "Üyeler", "kisi", true), ("/salonlar", "Siteyi gör", "ara", true)]
+        : [("/panel", "Özet", "ev", true), ("/panel/takvim", "Takvim", "takvim", true), ("/panel/talepler", "Talepler", "mektup", true), ("/panel/rezervasyonlar", "Düğünler", "altin", true),
+           ("/panel/kasa", "Kasa", "kasa", false), ("/panel/personel", "Personel", "ekip", false), ("/panel/salonum", "Salonum", "salon", false)];
+    bool Burada(string y) => y is "/panel" or "/yonetim" ? yol.TrimEnd('/') == y : yol.StartsWith(y) || y == "/panel/rezervasyonlar" && yol.StartsWith("/dugun");
+}
+<div class="panel">
+    <nav class="yan" aria-label="Panel menüsü">
+        <a class="logo" href="/"><img src="/favicon.svg" alt="" width="32" height="32">Kurdele</a>
+        @foreach (var m in menu) { <a href="@m.Yol" aria-current="@(Burada(m.Yol) ? "page" : null)"><simge ad="@m.Simge" />@m.Ad</a> }
+        @if (salon is { Durum: SalonDurumu.Yayinda }) { <a href="/salon/@salon.Slug" style="margin-top:auto"><simge ad="ara" />Sayfamı gör</a> }
+    </nav>
+    <div style="min-width:0">
+        @if (Ayar.GetValue<bool>("OrnekVeri")) { <div class="ornek-serit">Deneme sürümü: kayıtlar örnektir.</div> }
+        <header class="panel-ust"><div>
+            <span class="salon-adi">@(Oturum.YoneticiMi ? "Platform yönetimi" : salon?.Ad ?? "Salonunu tanıt")</span>
+            <partial name="_HesapMenusu" />
+        </div></header>
+        <main id="icerik" class="panel-ic"><partial name="_Mesaj" />@RenderBody()</main>
+    </div>
+    <nav class="alt-sekme" aria-label="Alt menü" style="@(Oturum.YoneticiMi ? "grid-template-columns:repeat(3,minmax(0,1fr))" : null)">
+        @foreach (var m in menu.Where(m => m.Alt)) { <a href="@m.Yol" aria-current="@(Burada(m.Yol) ? "page" : null)"><simge ad="@m.Simge" />@m.Ad</a> }
+        @if (menu.Any(m => !m.Alt))
+        {
+            <details class="kendini-kapat"><summary aria-current="@(menu.Any(m => !m.Alt && Burada(m.Yol)) ? "page" : null)"><simge ad="daha" />Daha</summary>
+                <div>@foreach (var m in menu.Where(m => !m.Alt)) { <a href="@m.Yol"><simge ad="@m.Simge" />@m.Ad</a> }</div></details>
+        }
+    </nav>
+</div>
+@section Betik { @RenderSection("Betik", required: false) }

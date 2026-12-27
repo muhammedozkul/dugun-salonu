@@ -1,0 +1,10 @@
+@model RezervasyonListesi
+@{ ViewData["Baslik"] = "Düğünler"; (string, string)[] sekme = [("yaklasan", "Yaklaşan"), ("gecmis", "Geçmiş"), ("iptal", "İptal ve düşenler")]; }
+<div class="bas"><h1>Düğünler</h1><a class="dugme" href="/panel/rezervasyonlar/yeni"><simge ad="arti" />Yeni kayıt</a></div>
+<div class="satir ara" style="margin-bottom:16px"><nav class="haplar" aria-label="Liste">@foreach (var (k, ad) in sekme) { <a class="hap @(Model.Durum == k ? "secili" : "")" href="?durum=@k" aria-current="@(Model.Durum == k ? "page" : null)">@ad</a> }</nav>
+    <form class="satir" style="flex:0 1 340px;flex-wrap:nowrap"><input type="hidden" name="durum" value="@Model.Durum"><input type="search" name="ara" value="@Model.Ara" placeholder="Ad, telefon ya da sözleşme no" aria-label="Düğün ara"><button class="dugme ikinci kare" aria-label="Ara"><simge ad="ara" /></button></form></div>
+@if (Model.Liste.Count == 0) { <div class="kart bos-durum"><span class="altin-para"><simge ad="takvim" /></span><h3>@(Model.Ara != "" ? "Aramana uyan kayıt yok" : "Bu listede kayıt yok")</h3></div> }
+else
+{
+    <ul class="kart kalemler">@foreach (var r in Model.Liste) { <li><span class="gun-kutu"><b>@r.Tarih.Day</b>@r.Tarih.ToString("MMM yy", Uzantilar.Tr)</span><div class="govde"><b><a href="/dugun/@r.Id">@r.Isimler</a></b><span>@r.Tur.Yazi(), @r.Seans.Yazi().ToLower(Uzantilar.Tr), @r.KisiSayisi kişi</span></div><durum deger="r.Durum" /><span class="tutar sayi" style="min-width:110px;text-align:right">@r.Toplam.Lira()<br><small class="soluk" style="font-weight:400">@(r.IadeEdilecek > 0 ? $"{r.IadeEdilecek.Lira()} iade" : r.Kalan > 0 ? $"{r.Kalan.Lira()} kaldı" : r.Gecerli ? "ödendi" : "")</small></span></li> }</ul>
+}

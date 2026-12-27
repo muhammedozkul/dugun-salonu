@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kurdele.Web/Kurdele.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kurdele.Tests/Kurdele.Tests.csproj" />
+  </Folder>
+</Solution>

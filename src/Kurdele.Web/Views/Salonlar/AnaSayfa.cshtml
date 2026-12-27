@@ -1,0 +1,63 @@
+@model AnaSayfaEkrani
+@{ ViewData["TamEn"] = true; }
+<section class="kapi">
+    <div class="kap">
+        <div>
+            <h1>O gün hangi salon boş?</h1>
+            <p class="giris">Tarihini seç, salonları gerçek takvimiyle gör. Teklifi, ödemeleri ve masa düzenini aynı yerden yönet.</p>
+            <form class="arama" action="/salonlar">
+                <label class="alan"><span>Şehir</span><select name="il"><option value="">Hepsi</option>@foreach (var il in Model.Iller) { <option>@il</option> }</select></label>
+                <label class="alan"><span>Düğün tarihi</span><input type="date" name="tarih" min="@Saat.Bugun().AddDays(1).Iso()"></label>
+                <label class="alan"><span>Kişi sayısı</span><input type="number" name="kisi" min="1" max="5000" placeholder="250" inputmode="numeric"></label>
+                <button class="dugme"><simge ad="ara" />Boş salonları göster</button>
+            </form>
+        </div>
+        <div class="pencere"><img src="/img/sahne/balosalonu-2.svg" alt="Avizeli bir balo salonunda, çiçekli kemerin önünde duran gelin ve damat" width="1200" height="750"></div>
+    </div>
+</section>
+<section class="kurdele" aria-labelledby="altinlar">
+    <svg viewBox="0 0 1200 74" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="saten" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8354f" /><stop offset=".5" stop-color="#b3122d" /><stop offset="1" stop-color="#7d0a1e" /></linearGradient></defs>
+        <path d="M0 6 C200 34 300 34 420 22 S760 4 900 20 1100 34 1200 8 V44 C1100 70 1000 66 900 56 S560 44 420 58 200 70 0 42Z" fill="url(#saten)" />
+        <path d="M0 16 C200 44 300 44 420 32 S760 14 900 30 1100 44 1200 18" fill="none" stroke="#ff9aa9" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke" />
+    </svg>
+    <div class="kap">
+        <ul>
+            @foreach (var (tarih, bos) in Model.Altinlar)
+            {
+                <li><a href="/salonlar?tarih=@tarih.Iso()&seans=Aksam"><span class="altin-para"><b>@tarih.Day</b><span>@tarih.ToString("MMMM", Uzantilar.Tr)</span></span><small>@(bos == 0 ? "Hepsi dolu" : $"{bos} salon boş")</small></a></li>
+            }
+        </ul>
+        <p class="kurdele-baslik" id="altinlar">Yaklaşan cumartesi akşamları. Tarihe dokun, o gün boş olan salonları gör.</p>
+    </div>
+</section>
+
+<section class="kap bolum">
+    <div class="bas"><h2>Nasıl bir yer hayal ediyorsunuz?</h2></div>
+    <div class="turler">
+        @foreach (var tur in Enum.GetValues<SalonTuru>())
+        {
+            <a href="/salonlar?tur=@tur"><span><img src="/img/sahne/@(tur.ToString().ToLowerInvariant())-@(tur is SalonTuru.BaloSalonu or SalonTuru.Teras ? 3 : tur is SalonTuru.TarihiKonak or SalonTuru.DavetTeknesi ? 2 : 1).svg" alt="" loading="lazy" width="1200" height="750"></span><span style="all:unset">@tur.Yazi()<small>@Model.Turler.GetValueOrDefault(tur) salon</small></span></a>
+        }
+    </div>
+</section>
+
+<section class="kap bolum">
+    <div class="bas"><div><h2>Çiftlerin en çok beğendikleri</h2><p>Puanları yalnız o salonda düğünü yapılmış çiftler veriyor.</p></div><a class="dugme ikinci" href="/salonlar">Bütün salonlar</a></div>
+    <div class="salonlar">@foreach (var k in Model.OneCikan.Take(6)) { <partial name="_SalonKarti" model="k" /> }</div>
+</section>
+
+<section class="kap bolum">
+    <div class="bas"><h2>Tarihten takıya kadar</h2></div>
+    <ol class="adimlar">
+        <li><h3>Teklif iste</h3><p>Paketini ve kişi sayını seç, tahmini fiyatı hemen gör. Salon sana özel teklifini göndersin.</p></li>
+        <li><h3>Tarihi kesinleştir</h3><p>Teklifi kabul edince tarih senin için tutulur. Kapora ödenince takvime altın takılır.</p></li>
+        <li><h3>Davetlileri oturt</h3><p>Listeyi yapıştır, masaları pistin çevresine diz, aileleri tek dokunuşla yerleştir.</p></li>
+        <li><h3>Güne hazır ol</h3><p>Saat saat akış, ödeme planı ve sözleşme aynı dosyada. Salon da aynı ekrana bakıyor.</p></li>
+    </ol>
+</section>
+
+<div class="kap"><section class="cagri">
+    <div><h2>Salonun mu var?</h2><p>Defteri, ajandayı ve hesap makinesini tek panelde topla: takvim, teklifler, kapora ve taksitler, kasa, ekip, masa planı. Aynı güne iki düğün yazmak mümkün değil.</p><a class="dugme altin" href="/kayit?rol=Salon">Salonunu ekle</a></div>
+    <img src="/img/sahne/kirbahcesi-2.svg" alt="" loading="lazy" width="1200" height="750">
+</section></div>

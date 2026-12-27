@@ -1,0 +1,16 @@
+@model Rezervasyon
+@{
+    var salonMu = ViewBag.SalonMu == true;
+    var yol = Context.Request.Path.Value!.TrimEnd('/');
+    var kok = $"/dugun/{Model.Id}";
+    var gun = Model.Tarih.DayNumber - Saat.Bugun().DayNumber;
+    (string, string, string)[] sekme = [("", "Ödemeler", "kasa"), ("/davetliler", "Davetliler", "liste"), ("/masalar", "Masa düzeni", "masa"), ("/akis", "Akış", "saat"), ("/ekip", "Ekip", "ekip"), ("/sozlesme", "Sözleşme", "belge")];
+}
+<header class="dugun-bas">
+    <span class="altin-para"><b>@Model.Tarih.Day</b><span>@Model.Tarih.ToString("MMM yyyy", Uzantilar.Tr)</span></span>
+    <div><h1 style="font-size:clamp(24px,3.6vw,34px)">@Model.Isimler</h1><p>@Model.Tur.Yazi(), @Model.Tarih.ToString("dddd", Uzantilar.Tr) @Model.Seans.Yazi().ToLower(Uzantilar.Tr), @Model.KisiSayisi kişi@(salonMu ? "" : $". {Model.Salon!.Ad}")</p></div>
+    <div style="flex:0 1 auto;display:grid;gap:8px;justify-items:start"><durum deger="Model.Durum" />@if (Model.Gecerli && gun >= 0) { <b>@(gun == 0 ? "Bugün!" : $"{gun} gün kaldı")</b> }</div>
+</header>
+<nav class="sekmeler" aria-label="Düğün dosyası">
+    @foreach (var (s, ad, simge) in sekme.Where(x => salonMu || x.Item1 != "/ekip")) { <a href="@(kok + s)" aria-current="@(yol == kok + s ? "page" : null)"><simge ad="@simge" />@ad</a> }
+</nav>

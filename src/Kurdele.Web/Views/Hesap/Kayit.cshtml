@@ -1,0 +1,17 @@
+@model KayitFormu
+@{ ViewData["Baslik"] = "Üye ol"; }
+<div class="giris-duzen"><img src="/img/sahne/kirbahcesi-1.svg" alt="" width="1200" height="750">
+    <div class="yigin"><div><h1>Üye ol</h1></div>
+        <form method="post" class="yigin">
+            <input type="hidden" asp-for="Don">
+            <fieldset><legend>Hesap türü</legend><div class="haplar">
+                <label class="hap"><input type="radio" name="Rol" value="Cift" checked="@(Model.Rol != Rol.Salon)">Evleniyoruz</label>
+                <label class="hap"><input type="radio" name="Rol" value="Salon" checked="@(Model.Rol == Rol.Salon)">Salonum var</label></div></fieldset>
+            <label class="alan"><span>Ad soyad</span><input asp-for="AdSoyad" autocomplete="name" maxlength="80" required><span asp-validation-for="AdSoyad"></span></label>
+            <label class="alan"><span>E-posta</span><input asp-for="Eposta" type="email" autocomplete="email" maxlength="120" required><span asp-validation-for="Eposta"></span></label>
+            <label class="alan"><span>Telefon</span><input asp-for="Telefon" type="tel" autocomplete="tel" maxlength="20" placeholder="0555 123 45 67" required><small>Teklif istediğin salonla paylaşılır.</small><span asp-validation-for="Telefon"></span></label>
+            <label class="alan"><span>Şifre</span><input asp-for="Sifre" type="password" autocomplete="new-password" minlength="8" maxlength="100" required value=""><small>En az 8 karakter</small><span asp-validation-for="Sifre"></span></label>
+            <button class="dugme tam">Hesabımı aç</button>
+        </form>
+        <p>Zaten üye misin? <a href="/giris?don=@Uri.EscapeDataString(Model.Don)">Giriş yap</a></p>
+    </div></div>

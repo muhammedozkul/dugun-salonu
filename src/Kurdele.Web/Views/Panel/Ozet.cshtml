@@ -1,0 +1,22 @@
+@model PanelOzeti
+@{ ViewData["Baslik"] = "Özet"; var s = Model.Salon; var ilk = Model.Yaklasan.FirstOrDefault(); }
+@if (s.Durum != SalonDurumu.Yayinda) { <div class="mesaj hata"><simge ad="uyari" /><span>Salonun henüz sitede görünmüyor: @s.Durum.Yazi().ToLower(Uzantilar.Tr).@(s.YoneticiNotu != "" ? $" Yönetimin notu: {s.YoneticiNotu}" : "") <a href="/panel/salonum" style="color:inherit">Salon bilgilerine git</a></span></div> }
+<div class="bas"><div><h1>Merhaba @Oturum.Ad.Split(' ')[0]</h1><p>@Model.Bugun.Uzun()</p></div><a class="dugme" href="/panel/rezervasyonlar/yeni"><simge ad="arti" />Yeni kayıt</a></div>
+<div class="yigin genis">
+    @if (ilk != null)
+    {
+        var gun = ilk.Tarih.DayNumber - Model.Bugun.DayNumber;
+        <section class="dugun-bas"><span class="altin-para"><b>@ilk.Tarih.Day</b><span>@ilk.Tarih.ToString("MMMM", Uzantilar.Tr)</span></span><div><p style="margin:0">@(gun == 0 ? "Bugün" : gun == 1 ? "Yarın" : $"Sıradaki düğün, {gun} gün sonra")</p><h2>@ilk.Isimler</h2><p>@ilk.Seans.Yazi() seansı, @ilk.KisiSayisi kişi, @ilk.PaketAdi paketi</p></div><a class="dugme altin" href="/dugun/@ilk.Id/akis">Akışı aç</a></section>
+    }
+    <div class="rakamlar"><a href="/panel/talepler"><span>Cevap bekleyen talep</span><b>@Model.AcikTalep</b></a><a href="/panel/kasa"><span>Bu ay gelen</span><b>@Model.BuAyGelir.Lira()</b></a><a href="/panel/kasa"><span>Bu ay giden</span><b>@Model.BuAyGider.Lira()</b></a><a href="/panel/rezervasyonlar"><span>Toplam alacak</span><b>@Model.ToplamAlacak.Lira()</b></a></div>
+    <div class="iki">
+        <section class="kart"><h2>Yaklaşan düğünler</h2>
+            @if (Model.Yaklasan.Count == 0) { <p class="soluk">Kesinleşmiş düğün yok. Takvimden boş bir güne kayıt açabilirsin.</p> }
+            <ul class="kalemler">@foreach (var r in Model.Yaklasan) { <li><span class="gun-kutu"><b>@r.Tarih.Day</b>@r.Tarih.ToString("MMM", Uzantilar.Tr)</span><div class="govde"><b><a href="/dugun/@r.Id">@r.Isimler</a></b><span>@r.Seans.Yazi(), @r.KisiSayisi kişi</span></div>@if (r.Kalan > 0) { <span class="tutar sayi soluk" style="font-weight:500">@r.Kalan.Lira() kaldı</span> } else { <span class="durum iyi">Ödendi</span> }</li> }</ul></section>
+        <div class="yigin genis">
+            @if (Model.Tamamlanacaklar.Count > 0) { <section class="kart"><h2>Tamamlandı mı?</h2><ul class="kalemler">@foreach (var r in Model.Tamamlanacaklar) { <li><div class="govde"><b><a href="/dugun/@r.Id">@r.Isimler</a></b><span>@r.Tarih.Orta()</span></div></li> }</ul></section> }
+            <section class="kart"><h2>Kapora bekleyenler</h2>@if (Model.KaporaBekleyen.Count == 0) { <p class="soluk">Bekleyen kapora yok.</p> }<ul class="kalemler">@foreach (var r in Model.KaporaBekleyen) { <li><div class="govde"><b><a href="/dugun/@r.Id">@r.Isimler</a></b><span>Son gün @r.OpsiyonSon!.Value.Orta()</span></div><span class="tutar sayi">@r.Taksitler.OrderBy(t => t.Sira).First().Tutar.Lira()</span></li> }</ul></section>
+            <section class="kart"><h2>Geciken ödemeler</h2>@if (Model.Geciken.Count == 0) { <p class="soluk">Geciken ödeme yok.</p> }<ul class="kalemler">@foreach (var g in Model.Geciken) { <li><div class="govde"><b><a href="/dugun/@g.R.Id">@g.R.Isimler</a></b><span>@g.Satir.Taksit.Ad, @(Model.Bugun.DayNumber - g.Satir.Taksit.Vade.DayNumber) gün gecikti</span></div><span class="tutar sayi">@g.Satir.Kalan.Lira()</span></li> }</ul></section>
+            @if (Model.IadeBekleyen.Count > 0) { <section class="kart"><h2>İade bekleyenler</h2><ul class="kalemler">@foreach (var r in Model.IadeBekleyen) { <li><div class="govde"><b><a href="/dugun/@r.Id">@r.Isimler</a></b><span>@r.Tarih.Orta(), iptal</span></div><span class="tutar sayi">@r.IadeEdilecek.Lira()</span></li> }</ul></section> }
+        </div></div>
+</div>

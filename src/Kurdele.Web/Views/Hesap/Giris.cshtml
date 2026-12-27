@@ -1,0 +1,14 @@
+@model GirisFormu
+@inject IConfiguration Ayar
+@{ ViewData["Baslik"] = "Giriş yap"; }
+<div class="giris-duzen"><img src="/img/sahne/tarihikonak-2.svg" alt="" width="1200" height="750">
+    <div class="yigin"><div><h1>Hoş geldin</h1><p class="soluk">Düğün dosyan ya da salon panelin seni bekliyor.</p></div>
+        <form method="post" class="yigin">
+            <input type="hidden" asp-for="Don">
+            <label class="alan"><span>E-posta</span><input asp-for="Eposta" type="email" autocomplete="email" required autofocus><span asp-validation-for="Eposta"></span></label>
+            <label class="alan"><span>Şifre</span><input asp-for="Sifre" type="password" autocomplete="current-password" required value=""><span asp-validation-for="Sifre"></span></label>
+            <button class="dugme tam">Giriş yap</button>
+        </form>
+        <p>Hesabın yok mu? <a href="/kayit?don=@Uri.EscapeDataString(Model.Don)">Üye ol</a></p>
+        @if (Ayar.GetValue<bool>("OrnekVeri")) { <p class="ipucu">Deneme hesapları README.tr.md dosyasında yazıyor.</p> }
+    </div></div>

@@ -1,0 +1,31 @@
+@model PanelTakvimi
+@{
+    ViewData["Baslik"] = "Takvim"; var ay = Model.Ay.Ay; var bugun = Saat.Bugun();
+    var dolu = Model.Ay.Gunler.Sum(g => (g.Gunduz.Rezervasyon != null ? 1 : 0) + (g.Aksam.Rezervasyon != null ? 1 : 0));
+    var kapaliListe = Model.Ay.Gunler.SelectMany(g => new[] { g.Gunduz.Kapali, g.Aksam.Kapali }).Where(k => k != null).ToList();
+}
+<div class="bas"><div><h1>@ay.ToString("MMMM yyyy", Uzantilar.Tr)</h1><p>@(dolu == 0 ? "Bu ay kayıt yok" : $"{dolu} kayıt")</p></div>
+    <div class="satir"><a class="dugme ikinci kare" href="/panel/takvim?ay=@ay.AddMonths(-1).Iso()" aria-label="Önceki ay"><simge ad="sol" /></a><a class="dugme ikinci" href="/panel/takvim">Bugün</a><a class="dugme ikinci kare" href="/panel/takvim?ay=@ay.AddMonths(1).Iso()" aria-label="Sonraki ay"><simge ad="sag" /></a><a class="dugme" href="/panel/rezervasyonlar/yeni"><simge ad="arti" />Yeni kayıt</a></div></div>
+<div class="panel-takvim">
+    @foreach (var g in new[] { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" }) { <div class="gun-adi">@g</div> }
+    @for (var i = 0; i < Model.Ay.BasBosluk; i++) { <div class="bosluk"></div> }
+    @foreach (var g in Model.Ay.Gunler)
+    {
+        var isli = g.Gunduz.Hal != SeansHali.Bos || g.Aksam.Hal != SeansHali.Bos;
+        <div class="pt-gun @(isli ? "isli" : "") @(g.Tarih == bugun ? "bugun" : "") @(g.Tarih < bugun ? "gecmis" : "")"><b>@g.Tarih.Day<small> @g.Tarih.ToString("MMMM, dddd", Uzantilar.Tr)</small></b>
+            @foreach (var x in Enum.GetValues<Seans>())
+            {
+                var b = g[x]; var kisa = x == Seans.Gunduz ? "Gündüz" : "Akşam";
+                @if (b.Rezervasyon is { } r) { <a class="pt-seans @b.Hal" href="/dugun/@r.Id" title="@kisa: @r.Isimler, @r.KisiSayisi kişi@(b.Hal == SeansHali.Opsiyon ? ", kapora bekliyor" : "")"><span class="gizli-yazi">@kisa: </span>@r.BirinciAd.Split(' ')[0]@(r.IkinciAd != "" ? $" & {r.IkinciAd.Split(' ')[0]}" : "")</a> }
+                else if (b.Kapali is { } k) { <span class="pt-seans Kapali" title="@kisa kapalı">@(k.Neden != "" ? k.Neden : "Kapalı")</span> }
+                else if (g.Gecmis) { <span class="pt-seans Bos"></span> }
+                else { <a class="pt-seans Bos" href="/panel/rezervasyonlar/yeni?tarih=@g.Tarih.Iso()&seans=@x" aria-label="@g.Tarih.Orta() @kisa boş, kayıt aç">@kisa</a> }
+            }</div>
+    }
+</div>
+@if (dolu == 0 && kapaliListe.Count == 0) { <div class="kart bos-durum yalniz-dar" style="margin-top:12px"><h3>Bu ay bomboş</h3><p>Yeni kayıt düğmesiyle ilk düğünü ekle.</p></div> }
+<ul class="takvim-aciklama"><li><span class="ornek dolu"></span>Kesinleşti</li><li><span class="ornek opsiyon"></span>Kapora bekliyor</li><li><span class="ornek kapali"></span>Kapalı</li></ul>
+<div class="iki" style="margin-top:32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+    <form method="post" action="/panel/takvim/kapat" class="kart yigin"><h2>Gün kapat</h2><p class="soluk">Bakım ya da özel bir iş varsa o seansı rezervasyona kapat.</p><div class="izgara"><label class="alan"><span>Tarih</span><input type="date" name="tarih" min="@bugun.AddDays(1).Iso()" required></label><label class="alan"><span>Seans</span><select name="seans">@foreach (var x in Enum.GetValues<Seans>()) { <option value="@x">@x.Yazi()</option> }</select></label><label class="alan tam"><span>Neden</span><input name="neden" maxlength="80" placeholder="Bakım"></label></div><button class="dugme ikinci">Seansı kapat</button></form>
+    <section class="kart"><h2>Bu ay kapalı seanslar</h2>@if (kapaliListe.Count == 0) { <p class="soluk">Kapattığın bir gün yok.</p> }<ul class="kalemler">@foreach (var k in kapaliListe) { <li><div class="govde"><b>@k!.Tarih.Orta()</b><span>@k.Seans.Yazi()@(k.Neden != "" ? $", {k.Neden}" : "")</span></div><form method="post" action="/panel/takvim/ac"><input type="hidden" name="id" value="@k.Id"><button class="dugme duz">Yeniden aç</button></form></li> }</ul></section>
+</div>

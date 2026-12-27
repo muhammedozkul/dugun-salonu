@@ -1,0 +1,37 @@
+@inject IConfiguration Ayar
+@{ Layout = "_Kok"; var yol = Context.Request.Path.Value ?? ""; }
+@if (Ayar.GetValue<bool>("OrnekVeri")) { <div class="ornek-serit">Deneme sürümü: salonlar, kişiler ve yorumlar örnektir.</div> }
+<header class="ust">
+    <div class="kap">
+        <a class="logo" href="/"><img src="/favicon.svg" alt="" width="32" height="32">Kurdele</a>
+        <nav aria-label="Ana menü">
+            <a href="/salonlar" aria-current="@(yol.StartsWith("/salon") ? "page" : null)">Salonlar</a>
+            @if (Oturum.CiftMi) { <a href="/taleplerim" aria-current="@(yol.StartsWith("/taleplerim") || yol.StartsWith("/dugun") ? "page" : null)">Düğünüm</a> }
+            @if (Oturum.SalonMu) { <a href="/panel">Salon paneli</a> }
+            @if (Oturum.YoneticiMi) { <a href="/yonetim">Yönetim</a> }
+            @if (!Oturum.Girisli) { <a href="/kayit?rol=Salon">Salonunu ekle</a> }
+        </nav>
+        @if (Oturum.Girisli) { <partial name="_HesapMenusu" /> }
+        else
+        {
+            <a class="dugme duz yalniz-genis" style="display:inline-flex" href="/giris">Giriş yap</a>
+            <a class="dugme yalniz-genis" href="/kayit">Üye ol</a>
+            <details class="hesap-menu yalniz-dar">
+                <summary aria-label="Menü"><simge ad="menu" /></summary>
+                <div>
+                    <a href="/salonlar"><simge ad="ara" />Salonlar</a><a href="/giris"><simge ad="kisi" />Giriş yap</a><a href="/kayit"><simge ad="arti" />Üye ol</a><a href="/kayit?rol=Salon"><simge ad="salon" />Salonunu ekle</a>
+                    <button type="button" data-tema-degistir><simge ad="tema" />Açık / koyu tema</button>
+                </div>
+            </details>
+        }
+    </div>
+</header>
+<main id="icerik">
+    @if (ViewData["TamEn"] is true) { @RenderBody() }
+    else { <div class="kap sayfa"><partial name="_Mesaj" />@RenderBody()</div> }
+</main>
+<footer class="alt"><div><div class="kap">
+    <div><a class="logo" href="/"><img src="/favicon.svg" alt="" width="32" height="32">Kurdele</a><p>Salonu bulmaktan son davetliyi masaya oturtmaya kadar düğün hazırlığı tek yerde.</p></div>
+    <ul><li><a href="/salonlar">Salonlara bak</a></li><li><a href="/kayit?rol=Salon">Salonunu ekle</a></li><li><button type="button" data-tema-degistir>Açık / koyu tema</button></li></ul>
+</div></div></footer>
+@section Betik { @RenderSection("Betik", required: false) }

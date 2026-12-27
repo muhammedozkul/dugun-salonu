@@ -1,0 +1,72 @@
+@model SalonEkrani
+@{
+    var s = Model.Kart.Salon;
+    var sec = Model.Secim;
+    ViewData["Baslik"] = $"{s.Ad}, {s.Ilce} {s.Il}";
+    ViewData["Aciklama"] = $"{s.Ad}: {s.EnAzKisi}-{s.Kapasite} kişilik {s.Tur.Yazi().ToLower(Uzantilar.Tr)}, {s.Ilce} / {s.Il}. Boş tarihler, paketler ve fiyatlar.";
+    var paketler = s.Paketler.Where(p => p.Aktif).OrderBy(p => p.KisiBasi).ToList();
+    var ekstralar = s.Ekstralar.Where(e => e.Aktif).ToList();
+}
+@if (Model.Onizleme) { <div class="mesaj hata"><simge ad="uyari" /><span>Ön izleme: bu salon henüz yayında değil (@s.Durum.Yazi().ToLower(Uzantilar.Tr)). Sayfayı yalnız sen ve yönetim görüyor.</span></div> }
+<div class="bas">
+    <div><h1>@s.Ad</h1><p><simge ad="konum" /> @(s.Adres != "" ? s.Adres : $"{s.Ilce}, {s.Il}")</p></div>
+    @if (Model.Kart.Puan is { } p) { <a class="puan" href="#yorumlar" style="font-size:20px;color:inherit"><simge ad="yildiz" />@p.ToString("0.0", Uzantilar.Tr) <span class="soluk kucuk" style="font-weight:400">@Model.Kart.YorumSayisi değerlendirme</span></a> }
+</div>
+<div class="vitrin"><img id="vitrin" src="@s.Kapak()" alt="@(s.Fotolar.Count > 0 ? s.Ad : $"Temsilî çizim: {s.Tur.Yazi().ToLower(Uzantilar.Tr)}")" width="1200" height="750"></div>
+@if (s.Fotolar.Count > 1)
+{
+    <div class="vitrin-foto">@foreach (var (foto, i) in s.Fotolar.OrderBy(x => x.Id).Select((x, i) => (x, i))) { <button type="button" data-foto="/foto/@foto.Dosya" aria-pressed="@(i == 0 ? "true" : "false")" aria-label="@(i + 1). fotoğraf"><img src="/foto/@foto.Dosya" alt="" loading="lazy"></button> }</div>
+}
+else if (s.Fotolar.Count == 0) { <p class="soluk kucuk" style="margin-top:8px">Görsel temsilîdir; salon henüz fotoğraf eklemedi.</p> }
+
+<form method="post" action="/salon/@s.Slug/teklif-iste" id="teklif" data-slug="@s.Slug" class="iki" style="margin-top:32px">
+    <div class="yigin genis">
+        @if (s.Aciklama != "") { <p class="cok-satir" style="font-size:18px;max-width:65ch">@s.Aciklama</p> }
+        <ul class="olanaklar"><li><simge ad="kisi" />@s.EnAzKisi–@s.Kapasite kişi</li><li><simge ad="salon" />@s.Tur.Yazi()</li>@foreach (var o in Enum.GetValues<Olanak>().Where(o => o != 0 && s.Olanaklar.HasFlag(o))) { <li><simge ad="onay" />@o.Yazi()</li> }</ul>
+
+        <section class="kart" id="takvim">
+            <div class="satir ara" style="margin-bottom:16px"><h2>Boş günler</h2>
+                <div class="haplar" role="radiogroup" aria-label="Seans">@foreach (var x in Enum.GetValues<Seans>()) { <label class="hap"><input type="radio" name="seans" value="@x" checked="@(sec.Seans == x)">@x.Yazi()</label> }</div></div>
+            <div id="takvim-govde"><partial name="_Takvim" model="Model.Takvim" /></div>
+            <ul class="takvim-aciklama"><li><span class="ornek"></span>Boş</li><li><span class="ornek dolu"></span>Dolu, altını takılmış</li><li><span class="ornek opsiyon"></span>Tutuluyor, kapora bekleniyor</li><li><span class="ornek kapali"></span>Kapalı</li></ul>
+        </section>
+
+        <section id="paketler"><h2 style="margin-bottom:16px">Paketler</h2>
+            @if (paketler.Count == 0) { <p class="soluk">Bu salon henüz paket eklemedi.</p> }
+            <div class="paketler">@foreach (var x in paketler)
+            {
+                <label class="paket"><input type="radio" name="paket" value="@x.Id" checked="@(sec.PaketId == x.Id)"><h3>@x.Ad</h3>
+                    <span class="fiyat sayi">@x.KisiBasi.Lira() <small>kişi başı</small></span>@if (x.SabitUcret > 0) { <span class="soluk kucuk">+ @x.SabitUcret.Lira() salon ücreti</span> }
+                    <ul>@foreach (var m in x.Maddeler) { <li>@m</li> }</ul></label>
+            }</div>
+            @if (s.HaftaSonuFarki > 0) { <p class="ipucu" style="margin-top:12px">Cumartesi ve pazar günleri paket fiyatına %@s.HaftaSonuFarki eklenir.</p> }
+        </section>
+
+        @if (ekstralar.Count > 0)
+        {
+            <section class="kart"><h2>Eklemek istediklerin</h2>@foreach (var e in ekstralar) { <label class="secenek"><input type="checkbox" name="ekstra" value="@e.Id" checked="@sec.Ekstra.Contains(e.Id)"><span style="flex:1;min-width:0">@e.Ad</span><span class="sayi">@e.Fiyat.Lira()@(e.KisiBasiMi ? " / kişi" : "")</span></label> }</section>
+        }
+    </div>
+
+    <aside class="kart teklif-kutu yigin" id="teklif-kutu">
+        <h2>Teklif iste</h2>
+        <input type="hidden" name="tarih" id="secili-tarih" value="@sec.Tarih?.Iso()">
+        <p id="tarih-ozeti" class="durum altin" style="white-space:normal;font-size:15px">@(sec.Tarih is { } st ? st.Uzun() : "Takvimden boş bir gün seç")</p>
+        <label class="alan"><span>Kişi sayısı</span><input type="number" name="kisi" id="kisi" value="@sec.Kisi" min="@s.EnAzKisi" max="@s.Kapasite" required inputmode="numeric"><small>@s.EnAzKisi ile @s.Kapasite arası</small></label>
+        <label class="alan"><span>Davet türü</span><select name="tur">@foreach (var o in Enum.GetValues<Organizasyon>()) { <option value="@o">@o.Yazi()</option> }</select></label>
+        <label class="alan"><span>Salona notun</span><textarea name="not" maxlength="1000" rows="3" placeholder="Merak ettiklerin, özel isteklerin…"></textarea></label>
+        <dl class="hesap-ozeti" id="hesap" aria-live="polite"></dl>
+        <p class="ipucu">Bu tahmini tutardır; kesin fiyatı salon teklifinde yazar. İstek göndermek ücretsizdir ve seni bağlamaz.</p>
+        @if (Oturum.CiftMi) { <button class="dugme tam" disabled="@(paketler.Count == 0 || Model.Onizleme)"><simge ad="mektup" />Teklif iste</button> }
+        else if (!Oturum.Girisli) { <a class="dugme tam" id="giris-bagi" href="/giris?don=/salon/@s.Slug">Giriş yap ve teklif iste</a> }
+        else { <p class="soluk">Teklifi çift hesabıyla isteyebilirsin.</p> }
+    </aside>
+</form>
+    <section class="kart" id="yorumlar" style="margin-top:32px"><h2>Bu salonda evlenenler</h2>
+        @if (s.Yorumlar.Count == 0) { <p class="soluk">Henüz değerlendirme yok. Değerlendirmeyi yalnız burada düğünü tamamlanmış çiftler yazabilir.</p> }
+        @foreach (var y in s.Yorumlar.OrderByDescending(y => y.Zaman).Take(12))
+        {
+            <article class="yorum"><div class="satir ara"><h4>@y.Yazan</h4><span class="puan" aria-label="5 üzerinden @y.Puan"><simge ad="yildiz" />@y.Puan</span></div><span class="soluk kucuk">@y.Zaman.ToString("MMMM yyyy", Uzantilar.Tr)</span><p class="cok-satir">@y.Metin</p>@if (y.Cevap != "") { <blockquote><b>Salonun cevabı:</b> @y.Cevap</blockquote> }</article>
+        }
+    </section>
+@section Betik { <script src="/js/salon.js" asp-append-version="true" defer></script> }

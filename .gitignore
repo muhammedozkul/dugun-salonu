@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+.DS_Store
+*.user
+# Yerel veritabanı, yüklenen fotoğraflar ve oturum anahtarları
+src/Kurdele.Web/kayitlar/
